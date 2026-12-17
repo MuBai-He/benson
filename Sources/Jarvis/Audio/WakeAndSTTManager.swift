@@ -3432,7 +3432,8 @@ public final class WakeAndSTTManager {
                             mode: choice.mode,
                             apiKey: choice.apiKey,
                             wakeWord: wakeWord,
-                            contextPrompt: sttCtx.cloudPrompt
+                            contextPrompt: sttCtx.cloudPrompt,
+                            language: choice.mode == .openAI ? AppState.shared.openAITranscriptionLanguage.apiCode : "en"
                         )
                         let outcome: TranscriptionOutcome
                         switch rawOutcome {
@@ -3534,7 +3535,8 @@ public final class WakeAndSTTManager {
                         mode: lateCloud.mode,
                         apiKey: lateCloud.apiKey,
                         wakeWord: wakeWord,
-                        contextPrompt: sttCtx.cloudPrompt
+                        contextPrompt: sttCtx.cloudPrompt,
+                        language: lateCloud.mode == .openAI ? AppState.shared.openAITranscriptionLanguage.apiCode : "en"
                     )
                     switch rawOutcome {
                     case .text(let rawText, let ms):
@@ -3721,7 +3723,8 @@ public final class WakeAndSTTManager {
                         mode: cloudMode,
                         apiKey: apiKey,
                         wakeWord: wakeWord,
-                        contextPrompt: sttCtx.cloudPrompt
+                        contextPrompt: sttCtx.cloudPrompt,
+                        language: cloudMode == .openAI ? AppState.shared.openAITranscriptionLanguage.apiCode : "en"
                     )
                     switch rawOutcome {
                     case .text(let rawText, let latencyMs):

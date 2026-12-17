@@ -52,6 +52,62 @@ public enum STTProviderMode: String, CaseIterable, Identifiable, Codable, Sendab
     }
 }
 
+public enum OpenAITranscriptionLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
+    case autoDetect = "auto"
+    case chinese = "zh"
+    case english = "en"
+    case japanese = "ja"
+    case korean = "ko"
+    case spanish = "es"
+    case french = "fr"
+    case german = "de"
+    case italian = "it"
+    case portuguese = "pt"
+    case russian = "ru"
+    case arabic = "ar"
+    case hindi = "hi"
+    case dutch = "nl"
+    case swedish = "sv"
+    case turkish = "tr"
+    case ukrainian = "uk"
+    case vietnamese = "vi"
+    case thai = "th"
+    case indonesian = "id"
+    case polish = "pl"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .autoDetect: return "Auto-detect"
+        case .chinese: return "Chinese"
+        case .english: return "English"
+        case .japanese: return "Japanese"
+        case .korean: return "Korean"
+        case .spanish: return "Spanish"
+        case .french: return "French"
+        case .german: return "German"
+        case .italian: return "Italian"
+        case .portuguese: return "Portuguese"
+        case .russian: return "Russian"
+        case .arabic: return "Arabic"
+        case .hindi: return "Hindi"
+        case .dutch: return "Dutch"
+        case .swedish: return "Swedish"
+        case .turkish: return "Turkish"
+        case .ukrainian: return "Ukrainian"
+        case .vietnamese: return "Vietnamese"
+        case .thai: return "Thai"
+        case .indonesian: return "Indonesian"
+        case .polish: return "Polish"
+        }
+    }
+
+    public var apiCode: String? {
+        self == .autoDetect ? nil : rawValue
+    }
+}
+
 /// Tri-state outcome for post-VAD STT refinement so callers distinguish genuine silence / filtered
 /// Whisper hallucinations from backend unavailability, missing keys, non-2xx responses, or errors.
 public enum TranscriptionOutcome: Sendable, Equatable {
@@ -84,7 +140,8 @@ public final class CloudSTTClient: @unchecked Sendable {
         mode: STTProviderMode,
         apiKey: String,
         wakeWord: String = "benson",
-        contextPrompt: String? = nil
+        contextPrompt: String? = nil,
+        language: String? = "en"
     ) async -> TranscriptionOutcome {
         guard let url = mode.endpointURL,
               let model = mode.modelID,
@@ -101,12 +158,12 @@ public final class CloudSTTClient: @unchecked Sendable {
         let boundary = "JarvisBoundary-\(UUID().uuidString.replacingOccurrences(of: "-", with: ""))"
         let trimmedPrompt = contextPrompt?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let promptHint = trimmedPrompt.isEmpty
-            ? "Voice command for \(wakeWord) macOS assistant."
+            ? (language == nil || language == "en" ? "Voice command for \(wakeWord) macOS assistant." : "")
             : String(trimmedPrompt.prefix(480))
         let body = Self.buildMultipartBody(
             wavData: wavData,
             model: model,
-            language: "en",
+            language: mode == .openAI ? language : "en",
             prompt: promptHint,
             boundary: boundary
         )
@@ -139,14 +196,16 @@ public final class CloudSTTClient: @unchecked Sendable {
         mode: STTProviderMode,
         apiKey: String,
         wakeWord: String = "benson",
-        contextPrompt: String? = nil
+        contextPrompt: String? = nil,
+        language: String? = "en"
     ) async -> (text: String, latencyMs: Int)? {
         if case .text(let text, let latencyMs) = await transcribeOutcome(
             pcm16k: pcm16k,
             mode: mode,
             apiKey: apiKey,
             wakeWord: wakeWord,
-            contextPrompt: contextPrompt
+            contextPrompt: contextPrompt,
+            language: language
         ) {
             return (text, latencyMs)
         }
@@ -266,7 +325,7 @@ public final class CloudSTTClient: @unchecked Sendable {
     public static func buildMultipartBody(
         wavData: Data,
         model: String,
-        language: String,
+        language: String?,
         prompt: String,
         boundary: String
     ) -> Data {
@@ -280,7 +339,9 @@ public final class CloudSTTClient: @unchecked Sendable {
         }
 
         appendField("model", model)
-        appendField("language", language)
+        if let language {
+            appendField("language", language)
+        }
         appendField("response_format", "json")
         appendField("temperature", "0")
         if !prompt.isEmpty {

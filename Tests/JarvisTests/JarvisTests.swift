@@ -776,8 +776,27 @@ final class JarvisTests: XCTestCase {
         )
         let bodyStr = String(decoding: multipart, as: UTF8.self)
         XCTAssertTrue(bodyStr.contains("name=\"model\"\r\n\r\ngpt-4o-mini-transcribe"))
+        XCTAssertTrue(bodyStr.contains("name=\"language\"\r\n\r\nen"))
         XCTAssertTrue(bodyStr.contains("filename=\"command.wav\""))
         XCTAssertTrue(bodyStr.contains("--TestBoundary123--"))
+
+        let autoDetectMultipart = CloudSTTClient.buildMultipartBody(
+            wavData: wav,
+            model: "gpt-4o-mini-transcribe",
+            language: OpenAITranscriptionLanguage.autoDetect.apiCode,
+            prompt: "Voice command for jarvis.",
+            boundary: "AutoDetectBoundary"
+        )
+        XCTAssertFalse(String(decoding: autoDetectMultipart, as: UTF8.self).contains("name=\"language\""))
+        XCTAssertEqual(OpenAITranscriptionLanguage.chinese.apiCode, "zh")
+        let chineseMultipart = CloudSTTClient.buildMultipartBody(
+            wavData: wav,
+            model: "gpt-4o-mini-transcribe",
+            language: OpenAITranscriptionLanguage.chinese.apiCode,
+            prompt: "",
+            boundary: "ChineseBoundary"
+        )
+        XCTAssertTrue(String(decoding: chineseMultipart, as: UTF8.self).contains("name=\"language\"\r\n\r\nzh"))
 
         // Parse real transcript & filter silence hallucinations
         let goodJSON = #"{"text": "Jarvis, open Alex Hormozi's YouTube channel"}"#.data(using: .utf8)!

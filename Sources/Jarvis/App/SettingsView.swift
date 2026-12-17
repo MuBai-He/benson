@@ -568,12 +568,24 @@ public struct SettingsView: View {
                             .foregroundStyle(.orange)
                     }
                 } else if appState.sttMode == .openAI {
+                    HStack(spacing: 8) {
+                        Text("Language")
+                            .font(.subheadline)
+                            .frame(width: 84, alignment: .leading)
+                        Picker("Language", selection: $appState.openAITranscriptionLanguage) {
+                            ForEach(OpenAITranscriptionLanguage.allCases) { language in
+                                Text(language.displayName).tag(language)
+                            }
+                        }
+                        .labelsHidden()
+                        .help("Choose the spoken language or let OpenAI detect it automatically.")
+                    }
                     if !appState.hasOpenAIKey {
                         Text("Add an OpenAI API key above (reuses the same key for gpt-4o-mini-transcribe).")
                             .font(.caption2)
                             .foregroundStyle(.orange)
                     } else {
-                        Text("Uses gpt-4o-mini-transcribe (~$0.003/min). Only short command clips are sent.")
+                        Text("Uses gpt-4o-mini-transcribe (~$0.003/min). Only short command clips are sent; language applies to OpenAI only.")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }

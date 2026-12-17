@@ -536,6 +536,9 @@ public final class AppState: ObservableObject {
     @Published public var sttMode: STTProviderMode {
         didSet { UserDefaults.standard.set(sttMode.rawValue, forKey: "jarvis.sttMode") }
     }
+    @Published public var openAITranscriptionLanguage: OpenAITranscriptionLanguage {
+        didSet { UserDefaults.standard.set(openAITranscriptionLanguage.rawValue, forKey: "jarvis.openAITranscriptionLanguage") }
+    }
     @Published public var screenshotHistoryTurns: Int {
         didSet { UserDefaults.standard.set(screenshotHistoryTurns, forKey: "jarvis.screenshotHistoryTurns") }
     }
@@ -686,6 +689,9 @@ public final class AppState: ObservableObject {
         self.isEarlybirdAvailable = earlybirdAvail
         let savedSTT = STTProviderMode(rawValue: defaults.string(forKey: "jarvis.sttMode") ?? "")
         self.sttMode = savedSTT ?? (earlybirdAvail ? .earlybird : .appleLocal)
+        self.openAITranscriptionLanguage = OpenAITranscriptionLanguage(
+            rawValue: defaults.string(forKey: "jarvis.openAITranscriptionLanguage") ?? ""
+        ) ?? .autoDetect
         let savedShots = defaults.integer(forKey: "jarvis.screenshotHistoryTurns")
         self.screenshotHistoryTurns = savedShots >= 1 ? min(savedShots, 10) : 3
         self.preferActiveWindowCrop = defaults.object(forKey: "jarvis.preferActiveWindowCrop") as? Bool ?? false
